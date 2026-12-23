@@ -102,3 +102,68 @@ anywhere in the frame; one cat, one mug, no people.
 3. main.py run locally with grader flags (`python3 -P -s main.py`):
    writes /output/entry.png, prints dimensions and byte count;
    written bytes identical to shipped entry.jpg.
+
+---
+
+## Version 2 upgrade (round 1: 275/1257, score 602287, $0)
+
+Why upgrade: v1 was a clean generic innocent-cat frame with no
+evidence on the cat itself — mug and cat sat apart, nothing linked
+them, and the startled stare read guilty-cute rather than performed
+denial. Neighbouring titles in round 1 (coffee moustache, pawprints
+confess, white paw did it) showed the field's lever: innocence
+obvious AND evidence obvious, per the judge brief's last line.
+Fee re-verified FREE via kit `fee show` (no_entry_fee). Skills:
+ai-image-prompting (5-layer prompt, negative constraints, iterate
+one variable), illustrator (concept before rendering, focal point
+<2s, limited palette), eval-frameworks (rubric sliced by criterion,
+regression gate v2 vs v1 baseline).
+
+### Three v2 concepts generated and compared
+
+A. Tuxedo oath-paw 3D CGI (WINNER): plump black-and-white cat sits
+upright, huge innocent eyes, one white paw raised like swearing an
+oath with coffee dripping from it, other paw standing in the spill,
+coffee pawprint trail from toppled red mug to the cat.
+B. White cat, coffee moustache: prim white cat glances up-away,
+coffee moustache + stained paws/chest, toppled blue mug, pawprints.
+Strong gag, but busier background, spill cropped at bottom edge,
+calmer expression sells less denial than A's oath.
+C. Flat editorial surrender: grey tabby, both paws up, one dripping,
+poster-clean. Cleanest composition, but worried expression, odd
+elongated droplet, flat craft risks losing C5 against CGI field.
+
+### Head-to-head gate: A (v2) vs v1, sliced by judge criterion
+
+- C1 on subject: tie — both exact (sitting calmly, mug toppled).
+- C2 instant story: A wins clearly — pawprint trail physically
+  connects mug to cat; v1's mug sat isolated with no link.
+- C3 expression/denial: A wins clearly — raised oath paw is a
+  performed alibi; v1's startled stare is merely cute-guilty.
+- C4 composition: A wins — red mug pops harder than teal, trail
+  curves the eye through the joke; background darker/cleaner.
+- C5 craft: A wins — teal-vs-amber palette, glossy droplet/spill,
+  richer rim light than v1's flat warm wash.
+Gate verdict: v2 beats v1 on C2–C5, ties C1. Submit v2.
+
+### Three analysis passes (v2)
+
+1. Criteria/rules: gate 1024×1024 JPEG ≤1 MiB at /output/entry.png;
+   final file 295,416 bytes; fee FREE; one cat, one mug, no text.
+2. Judge perspective: evidence is now triple (dripping oath paw,
+   paw in spill, pawprint trail) while denial pose is maximal —
+   exactly the brief's funniest reading.
+3. Failure modes: anatomy checked (2 ears, raised paw toes sane,
+   whiskers clean); no letters/watermark; stdlib-only main.py.
+
+### Three file reviews (v2)
+
+1. Final image full-size viewed: oath paw + droplet, innocent
+   stare, red toppled mug, pawprint trail, no artifacts/text.
+2. 256px thumbnail viewed: face, raised paw, red mug, dark spill
+   and pawprints all still read instantly.
+3. main.py run locally with grader flags from a fresh clone:
+   writes /output/entry.png, re-validates, bytes identical.
+   README badges (3) and MIT LICENSE re-checked unchanged.
+Second editing pass: colour ×1.06, contrast ×1.04, sharpness
+×1.15, unsharp mask (r2, 55%, t2), JPEG q90 4:4:4, 295,416 bytes.
