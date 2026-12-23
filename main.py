@@ -105,7 +105,11 @@ def main() -> int:
     validate(data, "shipped entry.jpg")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_bytes(data)
+    # Write atomically: a crash mid-write must never leave a
+    # truncated entry.png behind for the grader to read.
+    tmp = OUT.with_name(OUT.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, OUT)
 
     # Re-read what landed on disk and validate it again, so a short
     # or corrupted write fails loudly instead of scoring invalid.
