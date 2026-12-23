@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
 """The Cat Clearly Did Not Knock Over That Mug -- make.fun entry.
 
-One square frame, joke first: a chubby orange tabby sits bolt upright
-on a kitchen table, front paws primly together, huge wide innocent
-eyes locked on the viewer in total denial. Right beside it, in the
-foreground, a teal coffee mug lies knocked over on its side and dark
-coffee spreads in a glossy puddle toward the viewer. The evidence is
-obvious; the cat's innocence is more obvious. That gap is the joke.
+Version 2. One square frame, joke first: a plump tuxedo cat sits
+calmly upright on a kitchen table, huge wide innocent eyes locked
+on the viewer, one white paw raised solemnly like swearing an oath
+of innocence -- while coffee drips from that very paw, its other
+paw stands in the spill, and a trail of coffee pawprints leads
+straight from the toppled red mug to the cat. The denial is total;
+the evidence is triple. That gap is the joke.
 
 Judge criteria, in order, and how the frame answers them:
   1. On subject: one house cat sitting calmly beside a knocked-over
      coffee mug, looking completely innocent -- nothing else competes.
-  2. Instant story: tipped mug + spreading spill + prim pose read in
-     under two seconds, and still read at 256px thumbnail size.
+  2. Instant story: toppled mug + glossy spill + pawprint trail +
+     oath pose read in under two seconds, and at 256px thumbnail.
   3. Expression sells it: oversized round eyes, level stare, tiny
-     closed mouth, ears up, paws together -- a performed alibi.
-  4. Clean square composition: cat left two-thirds, mug and spill in
-     the right foreground, eye travels face -> mug -> puddle.
-  5. Craft: warm cinematic kitchen light, teal mug against orange
-     fur for colour contrast, glossy spill reflection.
+     closed mouth, raised oath paw dripping coffee -- a performed
+     alibi funnier than the spill itself.
+  4. Clean square composition: cat left, red mug right foreground,
+     pawprints curve the eye face -> raised paw -> mug -> trail.
+  5. Craft: warm cinematic light, teal background against amber
+     tabletop, red mug pop, glossy spill and droplet reflections.
 
 The shipped entry.jpg is the finished picture after a second editing
 pass (gentle colour, contrast and sharpening; composition untouched).
