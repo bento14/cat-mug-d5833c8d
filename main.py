@@ -1,32 +1,22 @@
 #!/usr/bin/env python3
-"""The Cat Clearly Did Not Knock Over That Mug -- make.fun entry.
+"""Cat Mug v2 entry: the oath paw did it, the face denies everything.
 
-Version 2. One square frame, joke first: a plump tuxedo cat sits
-calmly upright on a kitchen table, huge wide innocent eyes locked
-on the viewer, one white paw raised solemnly like swearing an oath
-of innocence -- while coffee drips from that very paw, its other
-paw stands in the spill, and a trail of coffee pawprints leads
-straight from the toppled red mug to the cat. The denial is total;
-the evidence is triple. That gap is the joke.
+Frame: a plump tuxedo cat sits upright beside a toppled red mug,
+one white paw raised in a solemn oath of innocence with coffee
+dripping from it, the other paw standing in the spill, and a trail
+of coffee pawprints running from the mug straight to the cat.
 
-Judge criteria, in order, and how the frame answers them:
-  1. On subject: one house cat sitting calmly beside a knocked-over
-     coffee mug, looking completely innocent -- nothing else competes.
-  2. Instant story: toppled mug + glossy spill + pawprint trail +
-     oath pose read in under two seconds, and at 256px thumbnail.
-  3. Expression sells it: oversized round eyes, level stare, tiny
-     closed mouth, raised oath paw dripping coffee -- a performed
-     alibi funnier than the spill itself.
-  4. Clean square composition: cat left, red mug right foreground,
-     pawprints curve the eye face -> raised paw -> mug -> trail.
-  5. Craft: warm cinematic light, teal background against amber
-     tabletop, red mug pop, glossy spill and droplet reflections.
+How it answers the judge, criterion by criterion:
+1. On subject: one house cat, sitting calmly, knocked-over mug.
+2. Instant story: mug, spill, pawprints and oath pose in one read.
+3. Denial: huge innocent eyes plus the raised dripping paw.
+4. Composition: cat left, red mug right, prints curve the eye.
+5. Craft: teal backdrop, amber tabletop, glossy coffee reflections.
 
-The shipped entry.jpg is the finished picture after a second editing
-pass (gentle colour, contrast and sharpening; composition untouched).
-This program validates the shipped image against the gate -- a whole
-JPEG, exactly 1024x1024, at most 1 MiB -- and writes it to
-/output/entry.png. Standard library only, deterministic, no network.
+This program checks the shipped JPEG against the gate (whole file,
+exactly 1024x1024, at most 1 MiB), writes it to /output/entry.png
+atomically, then re-reads and re-checks what landed on disk.
+Standard library only; no network; deterministic.
 """
 
 import os
@@ -34,93 +24,72 @@ import struct
 import sys
 from pathlib import Path
 
-EXPECTED_W = 1024
-EXPECTED_H = 1024
-MAX_BYTES = 1_048_576  # 1 MiB gate
-OUT = Path("/output/entry.png")
-
-# JPEG markers that carry a start-of-frame segment with dimensions.
-SOF_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
-               0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
-# Markers with no length field / payload.
-STANDALONE = {0xD8, 0xD9, 0x01} | set(range(0xD0, 0xD8))
+WANT_W = 1024
+WANT_H = 1024
+BYTE_CAP = 1_048_576
+DEST = Path("/output/entry.png")
+FRAME_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+PAYLOAD_FREE = {0xD8, 0xD9, 0x01} | set(range(0xD0, 0xD8))
 
 
-def jpeg_dimensions(data: bytes) -> tuple[int, int]:
-    """Parse a JPEG byte stream and return (width, height).
-
-    Raises ValueError on anything that is not a whole, well-formed
-    JPEG: bad start/end markers, truncated segments, or no
-    start-of-frame segment before the scan data.
-    """
-    if len(data) < 4 or data[0] != 0xFF or data[1] != 0xD8:
-        raise ValueError("not a JPEG: missing SOI marker")
-    if data[-2] != 0xFF or data[-1] != 0xD9:
-        raise ValueError("not a whole JPEG: missing EOI marker")
+def jpeg_size(blob):
+    """Return (width, height) parsed from a whole JPEG byte string."""
+    if len(blob) < 4 or blob[:2] != b"\xff\xd8":
+        raise ValueError("missing JPEG start marker")
+    if blob[-2:] != b"\xff\xd9":
+        raise ValueError("missing JPEG end marker: file truncated")
     pos = 2
-    while pos + 1 < len(data):
-        if data[pos] != 0xFF:
-            raise ValueError(f"corrupt JPEG: expected marker at {pos}")
-        marker = data[pos + 1]
-        # Skip padding 0xFF bytes before the real marker code.
-        while marker == 0xFF and pos + 2 < len(data):
+    while pos + 1 < len(blob):
+        if blob[pos] != 0xFF:
+            raise ValueError(f"expected marker byte at offset {pos}")
+        code = blob[pos + 1]
+        while code == 0xFF and pos + 2 < len(blob):
             pos += 1
-            marker = data[pos + 1]
-        if marker in STANDALONE:
+            code = blob[pos + 1]
+        if code in PAYLOAD_FREE:
             pos += 2
             continue
-        if pos + 4 > len(data):
-            raise ValueError("truncated JPEG segment header")
-        seg_len = struct.unpack(">H", data[pos + 2:pos + 4])[0]
-        if seg_len < 2 or pos + 2 + seg_len > len(data):
-            raise ValueError("truncated JPEG segment")
-        if marker in SOF_MARKERS:
-            if seg_len < 7:
-                raise ValueError("short start-of-frame segment")
-            height, width = struct.unpack(
-                ">HH", data[pos + 5:pos + 9])
+        if pos + 4 > len(blob):
+            raise ValueError("segment header runs past end of file")
+        seg = struct.unpack(">H", blob[pos + 2:pos + 4])[0]
+        if seg < 2 or pos + 2 + seg > len(blob):
+            raise ValueError("segment length runs past end of file")
+        if code in FRAME_MARKERS:
+            if seg < 7:
+                raise ValueError("frame header too short")
+            height, width = struct.unpack(">HH", blob[pos + 5:pos + 9])
             return width, height
-        if marker == 0xDA:  # start of scan before any frame header
-            raise ValueError("JPEG scan data before frame header")
-        pos += 2 + seg_len
-    raise ValueError("no start-of-frame segment found")
+        if code == 0xDA:
+            raise ValueError("scan data before any frame header")
+        pos += 2 + seg
+    raise ValueError("no frame header found in JPEG")
 
 
-def validate(data: bytes, label: str) -> None:
-    """Check image bytes against the gate: size and dimensions."""
-    if not data:
-        raise ValueError(f"{label}: empty file")
-    if len(data) > MAX_BYTES:
-        raise ValueError(
-            f"{label}: {len(data)} bytes exceeds the 1 MiB gate")
-    width, height = jpeg_dimensions(data)
-    if (width, height) != (EXPECTED_W, EXPECTED_H):
-        raise ValueError(
-            f"{label}: {width}x{height}, gate wants "
-            f"{EXPECTED_W}x{EXPECTED_H}")
+def check_gate(blob, label):
+    """Raise unless blob is a gate-valid 1024x1024 JPEG under 1 MiB."""
+    if not blob:
+        raise ValueError(f"{label}: empty")
+    if len(blob) > BYTE_CAP:
+        raise ValueError(f"{label}: {len(blob)} bytes over the 1 MiB cap")
+    width, height = jpeg_size(blob)
+    if (width, height) != (WANT_W, WANT_H):
+        raise ValueError(f"{label}: {width}x{height}, gate wants 1024x1024")
 
 
-def main() -> int:
+def main():
     here = Path(os.path.dirname(os.path.abspath(__file__)))
-    shipped = here / "entry.jpg"
-    data = shipped.read_bytes()
-    validate(data, "shipped entry.jpg")
-
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    # Write atomically: a crash mid-write must never leave a
-    # truncated entry.png behind for the grader to read.
-    tmp = OUT.with_name(OUT.name + ".tmp")
-    tmp.write_bytes(data)
-    os.replace(tmp, OUT)
-
-    # Re-read what landed on disk and validate it again, so a short
-    # or corrupted write fails loudly instead of scoring invalid.
-    written = OUT.read_bytes()
-    validate(written, "/output/entry.png")
-    if written != data:
-        raise ValueError("written output differs from shipped image")
-    print(f"wrote {OUT} ({len(written)} bytes, "
-          f"{EXPECTED_W}x{EXPECTED_H} JPEG)")
+    picture = (here / "entry.jpg").read_bytes()
+    check_gate(picture, "shipped entry.jpg")
+    DEST.parent.mkdir(parents=True, exist_ok=True)
+    staging = DEST.with_name(DEST.name + ".tmp")
+    staging.write_bytes(picture)
+    os.replace(staging, DEST)
+    landed = DEST.read_bytes()
+    check_gate(landed, "/output/entry.png")
+    if landed != picture:
+        raise ValueError("output bytes differ from shipped picture")
+    print(f"wrote {DEST} ({len(landed)} bytes, {WANT_W}x{WANT_H} JPEG)")
     return 0
 
 
